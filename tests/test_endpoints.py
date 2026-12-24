@@ -1,10 +1,13 @@
 """Tests for the triage rules, the LLM call handling, the API and the metrics. No API key or network needed."""
 import json
+import os
+import runpy
 from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
 
+import evaluate
 from app import baseline
 from app.evaluation import score
 from app.llm import TriageError, call_llm
@@ -132,6 +135,18 @@ def test_service_api_key_is_enforced_when_set(monkeypatch):
     assert client.post("/triage", json=body, headers={"X-API-Key": "secret"}).status_code == 200
 
 
+def test_non_ascii_api_key_is_rejected_not_a_server_error(monkeypatch):
+    monkeypatch.setenv("SERVICE_API_KEY", "secret")
+    response = client.post("/triage", json={"subject": "a", "description": "b"}, headers={"X-API-Key": "schlüssel".encode("latin-1")})
+    assert response.status_code == 401
+
+
+def test_settings_are_read_from_the_env_file(monkeypatch):
+    monkeypatch.setenv("GROQ_MODEL", "unset")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda: os.environ.update(GROQ_MODEL="from-env-file"))
+    assert runpy.run_path("app/config.py")["GROQ_MODEL"] == "from-env-file"
+
+
 def test_empty_ticket_is_rejected():
     assert client.post("/triage", json={"subject": "", "description": "x"}).status_code == 422
 
@@ -145,6 +160,21 @@ def test_empty_ticket_is_rejected():
 ])
 def test_baseline_categories(subject, description, category):
     assert baseline.classify(subject, description)["category"] == category
+
+
+def test_evaluation_stops_when_the_llm_is_unavailable(monkeypatch):
+    def broken(subject, description):
+        raise ConnectionError
+    monkeypatch.setattr(evaluate, "triage", lambda t: triage(t, llm=broken))
+    with pytest.raises(SystemExit, match="LLM unavailable"):
+        evaluate.run_llm([{"id": "A1", "subject": "VPN", "description": "VPN is down"}])
+
+
+def test_baseline_run_does_not_overwrite_the_saved_llm_results(monkeypatch, tmp_path):
+    monkeypatch.setattr("sys.argv", ["evaluate.py"])
+    monkeypatch.setattr(evaluate, "RESULTS", tmp_path)
+    evaluate.main()
+    assert not list(tmp_path.iterdir())
 
 
 def test_score_counts_under_calls_and_review():

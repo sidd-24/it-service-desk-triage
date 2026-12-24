@@ -4,7 +4,8 @@ Evaluates the triage on the labelled tickets in data/eval/tickets.json.
     python evaluate.py           # keyword baseline only, no API key needed
     python evaluate.py --llm     # baseline and LLM triage (needs GROQ_API_KEY)
 
-Writes results/eval_report.md and results/eval_results.json.
+With --llm it writes results/eval_report.md and results/eval_results.json.
+Without it, it only prints, so the saved LLM results are not overwritten.
 """
 import argparse
 import json
@@ -38,6 +39,9 @@ def run_llm(tickets):
     predictions = []
     for t in tickets:
         result = triage(TicketIn(subject=t["subject"], description=t["description"]))
+        if result.source != "llm":
+            # Keyword answers would silently be counted as LLM results
+            raise SystemExit(f"{t['id']}: {result.review_reasons[0]}. Evaluation stopped, nothing was written.")
         predictions.append(result.model_dump(mode="json"))
         print(f"{t['id']}: expected {t['category']}/{t['priority']}, got {result.category}/{result.priority}"
               f"{' (review)' if result.needs_human_review else ''}")
@@ -107,9 +111,10 @@ def main():
                       f"{p['category']} {p['impact']}/{p['urgency']} {p['priority']} | "
                       f"{'yes' if p['needs_human_review'] else 'no'} | {p['rationale']} |" for t, p in misses]
 
-    RESULTS.mkdir(exist_ok=True)
-    (RESULTS / "eval_results.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    (RESULTS / "eval_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if args.llm:
+        RESULTS.mkdir(exist_ok=True)
+        (RESULTS / "eval_results.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        (RESULTS / "eval_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 
 

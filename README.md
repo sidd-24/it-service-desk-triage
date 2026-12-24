@@ -74,7 +74,7 @@ SLA targets (first response / resolution):
 
 A ticket goes to **human review** when any of these is true:
 - **P1 confirmation.** It is a P1, so the incident manager confirms the major incident. It is still routed at once.
-- **Keyword safety net.** Keyword rules point to a security incident, or to P1/P2, but the LLM rated it lower.
+- **Keyword safety net.** Keyword rules point to a security incident and the LLM chose another category, or they point to P1/P2 and the LLM says P4 or P5.
 - **Fallback.** The LLM failed and the keyword fallback was used.
 - **No category.** No category fits.
 - **Low confidence.** The model's own confidence is low. See the evaluation for why this rule rarely fires.
@@ -115,14 +115,16 @@ The remaining misses are mostly borderline cases where reasonable people would d
 
 ## Setup
 
+Use Python 3.11 (the version CI tests).
+
 ```bash
 pip install -r requirements.txt
 cp .env.example .env            # add GROQ_API_KEY (free key at console.groq.com)
 uvicorn app.main:app --reload   # docs at http://localhost:8000/docs
 
-python evaluate.py              # keyword baseline, no key needed
-python evaluate.py --llm        # baseline + LLM (needs GROQ_API_KEY)
-python -m pytest -q             # 21 tests, no key or network needed
+python evaluate.py              # keyword baseline, prints only, no key needed
+python evaluate.py --llm        # baseline + LLM, writes results/ (needs GROQ_API_KEY)
+python -m pytest -q             # 25 tests, no key or network needed
 ```
 
 | Environment variable | Purpose |

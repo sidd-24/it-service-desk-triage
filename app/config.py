@@ -4,6 +4,10 @@ matrix and SLA targets. Change these to match your own service catalogue.
 """
 import os
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 # Category -> (description for the LLM, resolver group)

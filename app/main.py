@@ -19,7 +19,7 @@ app = FastAPI(
 def check_api_key(x_api_key: str | None = Header(None)):
     """If SERVICE_API_KEY is set, callers must send it in the X-API-Key header."""
     expected = os.getenv("SERVICE_API_KEY")
-    if expected and not (x_api_key and secrets.compare_digest(x_api_key, expected)):
+    if expected and not (x_api_key and secrets.compare_digest(x_api_key.encode(), expected.encode())):
         raise HTTPException(status_code=401, detail="Invalid or missing API key.")
 
 

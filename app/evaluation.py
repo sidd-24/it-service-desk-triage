@@ -4,11 +4,9 @@ priority and (for the full triage) needs_human_review.
 """
 from collections import Counter
 
+from app.triage import rank
+
 PRIORITIES = ["P1", "P2", "P3", "P4", "P5"]
-
-
-def rank(priority: str) -> int:
-    return int(priority[1])
 
 
 def score(tickets: list[dict], predictions: list[dict]) -> dict:
