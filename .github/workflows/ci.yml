@@ -24,3 +24,28 @@ jobs:
 
       - name: Run tests
         run: pytest tests/ -v
+
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t it-service-desk-triage .
+
+      - name: Start the container
+        run: docker run -d --name triage -p 8000:8000 it-service-desk-triage
+
+      - name: Triage a ticket (without an LLM key, so the keyword rules answer)
+        run: |
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://localhost:8000/
+          curl -fsS http://localhost:8000/triage -H "Content-Type: application/json" \
+            -d '{"subject": "VPN down", "description": "Nobody in the office can connect to the VPN."}' > answer.json
+          cat answer.json
+          grep -q '"source":"keyword_fallback"' answer.json
+          grep -q '"category":"network_connectivity"' answer.json
+
+      - name: Check that the app has no admin rights
+        run: test "$(docker exec triage id -un)" = "nobody"

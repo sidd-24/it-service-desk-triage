@@ -129,6 +129,15 @@ python evaluate.py --llm        # baseline + LLM, writes results/ (needs GROQ_AP
 python -m pytest -q             # 25 tests, no key or network needed
 ```
 
+Or with Docker, without installing Python:
+
+```bash
+docker build -t it-service-desk-triage .
+docker run --rm -p 8000:8000 --env-file .env it-service-desk-triage
+```
+
+The image contains only the app and its packages. The key is passed in at the start and is never stored in the image.
+
 | Environment variable | Purpose |
 |---|---|
 | `GROQ_API_KEY` | LLM access. Without it, every ticket is triaged by the keyword fallback and flagged for review. |
@@ -158,6 +167,7 @@ python -m pytest -q             # 25 tests, no key or network needed
 ├── data/eval/tickets.json
 ├── scripts/make_eval_tickets.py
 ├── results/              # Evaluation report
+├── Dockerfile            # Image for the API, built and tested in CI
 └── tests/
 ```
 

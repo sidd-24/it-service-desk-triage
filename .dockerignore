@@ -1,0 +1,5 @@
+# Only these files can get into the image, so .env with the API key never does
+*
+!requirements.txt
+!app
+**/__pycache__
