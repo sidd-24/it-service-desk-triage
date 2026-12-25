@@ -12,6 +12,8 @@ A REST API that triages incoming IT tickets the way an ITIL service desk does. F
 
 Tickets can be in English or German.
 
+![Bar chart: urgent tickets recognised 100 % with the LLM and 31 % with keyword rules, right category 97 % and 68 %, exactly the right priority 78 % and 35 %](docs/evaluation.png)
+
 **What the LLM decides, and what it doesn't.** The LLM reads the ticket and judges category, impact and urgency. Fixed, auditable rules then derive the rest:
 
 - **Priority** comes from the ITIL impact × urgency matrix.
